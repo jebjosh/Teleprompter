@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrompterPro</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: #131313;
+    --panel2: #0e0e0e;
+    --border: #222;
+    --amber: #f5a623;
+    --amber-dim: #9a6714;
+    --green: #39d353;
+    --red: #ff4444;
+    --blue: #74c0fc;
+    --text: #e8e8e8;
+    --muted: #555;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ═══ TOOLBAR ═══════════════════════════════════ */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    z-index: 100;
+  }
+  .toolbar-2 { background: var(--panel2); }
+
+  .brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 21px;
+    color: var(--amber);
+    letter-spacing: 2px;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .sep { width: 1px; height: 26px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+
+  .ctrl-group { display: flex; align-items: center; gap: 6px; }
+  label.lbl {
+    font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--muted); white-space: nowrap;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 82px; height: 4px;
+    background: var(--border); border-radius: 2px; outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--amber); cursor: pointer; transition: transform .15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+  input[type=range].blue-thumb::-webkit-slider-thumb { background: var(--blue); }
+
+  select, input[type=number] {
+    background: #1a1a1a; border: 1px solid var(--border);
+    color: var(--text); border-radius: var(--radius);
+    padding: 4px 8px; font-family: 'DM Sans', sans-serif;
+    font-size: 12px; cursor: pointer; outline: none;
+  }
+  select:focus, input[type=number]:focus { border-color: var(--amber); }
+  input[type=number] { width: 56px; }
+
+  .val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; color: var(--amber);
+    min-width: 36px; text-align: right;
+  }
+  .val.blue { color: var(--blue); }
+
+  .btn {
+    display: flex; align-items: center; gap: 5px;
+    padding: 6px 11px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: #1a1a1a;
+    color: var(--text); font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; white-space: nowrap;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .btn:hover { background: #252525; border-color: #444; }
+  .btn.active { background: var(--amber); color: #000; border-color: var(--amber); font-weight: 600; }
+  .btn.play  { background: #1a3020; border-color: #2a5035; color: var(--green); }
+  .btn.play:hover { background: #243828; }
+  .btn.play.active { background: var(--green); color: #000; border-color: var(--green); }
+  .btn.stop  { color: var(--red); border-color: #3a1a1a; background: #1e1212; }
+  .btn.stop:hover { background: #2a1515; }
+  .btn.fs { color: var(--amber); border-color: var(--amber-dim); }
+  .btn.flip-btn.active { background: #1a2a3a; color: var(--blue); border-color: var(--blue); }
+
+  /* nudge pad */
+  .nudge-pad {
+    display: grid;
+    grid-template-columns: 24px 24px 24px;
+    grid-template-rows: 24px 24px 24px;
+    gap: 2px;
+  }
+  .nudge-pad button {
+    border: 1px solid var(--border); background: #1a1a1a;
+    color: var(--muted); border-radius: 4px; cursor: pointer;
+    font-size: 10px; display: flex; align-items: center; justify-content: center;
+    transition: background .12s, color .12s;
+    padding: 0;
+  }
+  .nudge-pad button:hover { background: #2a2a2a; color: var(--text); }
+  .nudge-pad button:active { background: var(--amber); color: #000; }
+  .nudge-pad .center-btn { background: #111; color: #333; font-size: 8px; }
+  .nudge-pad .center-btn:hover { background: #1a1a1a; color: var(--muted); }
+
+  /* status dot */
+  #status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0; transition: background .3s;
+  }
+  #status-dot.playing { background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 1.5s infinite; }
+  #status-dot.paused  { background: var(--amber); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ═══ EDITOR ════════════════════════════════════ */
+  #editor-panel {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 10px 14px; flex-shrink: 0; display: flex; gap: 10px;
+    transition: max-height .3s ease, padding .3s ease, opacity .3s ease;
+    max-height: 155px; overflow: hidden;
+  }
+  #editor-panel.hidden { max-height: 0; padding: 0 14px; opacity: 0; pointer-events: none; }
+  #scriptInput {
+    flex: 1; background: #0f0f0f; border: 1px solid var(--border);
+    border-radius: var(--radius); color: var(--text); font-size: 13px;
+    font-family: 'DM Sans', sans-serif; line-height: 1.6;
+    padding: 9px 11px; resize: none; outline: none; min-height: 115px;
+  }
+  #scriptInput:focus { border-color: var(--amber); }
+  #scriptInput::placeholder { color: var(--muted); }
+  .editor-actions { display: flex; flex-direction: column; gap: 5px; }
+
+  /* ═══ OUTER STAGE ═══════════════════════════════ */
+  #outer-stage {
+    flex: 1; position: relative; overflow: hidden;
+    background: #050505;
+    background-image: radial-gradient(circle at 50% 50%, #0f0f0f 0%, #030303 100%);
+  }
+
+  /* ═══ VIEWPORT ══════════════════════════════════ */
+  #viewport {
+    position: absolute;
+    overflow: hidden;
+    background: #000;
+    cursor: grab;
+  }
+  #viewport:active { cursor: grabbing; }
+
+  /* amber outline visible at rest, brighter on hover */
+  #viewport-border {
+    position: absolute; inset: 0;
+    border: 1px solid rgba(245,166,35,0.2);
+    pointer-events: none; z-index: 10;
+    transition: border-color .2s;
+  }
+  #viewport:hover #viewport-border { border-color: rgba(245,166,35,0.5); }
+
+  /* resize handle corner */
+  #resize-handle {
+    position: absolute; right: 0; bottom: 0;
+    width: 20px; height: 20px;
+    cursor: se-resize; z-index: 20;
+    opacity: 0.5; transition: opacity .2s;
+  }
+  #resize-handle:hover { opacity: 1; }
+
+  /* flip wrapper — fills viewport, handles scaleX/scaleY only */
+  #flip-wrapper {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform-origin: center center;
+  }
+
+  /* scroll track */
+  #scroll-track {
+    position: absolute;
+    width: 100%;
+    will-change: transform;
+    transform-origin: center top;
+  }
+  #prompter-text {
+    color: #fff;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    padding: 60px 0;
+  }
+
+  /* cue line */
+  #cue-line {
+    position: absolute; left: 0; right: 0; top: 38%;
+    height: 2px; background: var(--amber); opacity: .45;
+    pointer-events: none; z-index: 5;
+    box-shadow: 0 0 10px var(--amber);
+  }
+
+  /* fade edges — all 4 directions */
+  #fade-top, #fade-bottom, #fade-left, #fade-right {
+    position: absolute; z-index: 4; pointer-events: none; transition: opacity .3s;
+  }
+  #fade-top, #fade-bottom { left: 0; right: 0; height: 13%; }
+  #fade-top    { top: 0;    background: linear-gradient(to bottom, #000, transparent); }
+  #fade-bottom { bottom: 0; background: linear-gradient(to top,    #000, transparent); }
+  #fade-left, #fade-right { top: 0; bottom: 0; width: 8%; opacity: 0; }
+  #fade-left  { left: 0;  background: linear-gradient(to right, #000, transparent); }
+  #fade-right { right: 0; background: linear-gradient(to left,  #000, transparent); }
+
+  /* horizontal scroll mode — track becomes a wide single row */
+  #scroll-track.horiz {
+    width: max-content !important;
+    height: 100% !important;
+    display: flex;
+    align-items: center;
+    top: 0 !important;
+  }
+  #scroll-track.horiz #prompter-text {
+    white-space: nowrap !important;
+    padding: 0 80px !important;
+    word-break: normal !important;
+  }
+
+  /* vertical cue line for horizontal modes */
+  #cue-line.vert {
+    top: 0; bottom: 0; height: auto;
+    left: 38%; right: auto;
+    width: 2px;
+  }
+
+  /* size badge */
+  #size-badge {
+    position: absolute; top: 5px; right: 22px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; color: rgba(245,166,35,0.4);
+    z-index: 15; pointer-events: none;
+    opacity: 0; transition: opacity .2s;
+  }
+  #viewport:hover #size-badge { opacity: 1; }
+
+  /* color swatches */
+  .swatch {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer;
+    transition: border-color .15s, transform .15s; flex-shrink: 0;
+  }
+  .swatch:hover { transform: scale(1.2); }
+  .swatch.sel { border-color: var(--amber); }
+
+  /* fullscreen */
+  :fullscreen .toolbar, :fullscreen #editor-panel { display: none !important; }
+  :fullscreen body { cursor: none; }
+  :fullscreen #outer-stage { height: 100vh; }
+  :fullscreen #viewport-border, :fullscreen #resize-handle,
+  :fullscreen #size-badge { display: none; }
+
+  #fs-hint {
+    position: fixed; bottom: 18px; right: 18px;
+    background: rgba(0,0,0,.8); border: 1px solid #333; border-radius: 8px;
+    padding: 7px 13px; font-size: 11px; color: #666;
+    z-index: 999; opacity: 0; transition: opacity .5s; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ TOOLBAR 1: Playback + Text + Colors ═══════════════════ -->
+<div class="toolbar" id="tb1">
+  <span class="brand">PrompterPro</span>
+  <div id="status-dot"></div>
+  <div class="sep"></div>
+
+  <button class="btn play" id="btnPlay" onclick="togglePlay()">&#9654; Play</button>
+  <button class="btn stop" onclick="stopScroll()">&#9632; Stop</button>
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <label class="lbl">Speed</label>
+    <input type="range" id="speedSlider" min="1" max="20" value="5" oninput="updateSpeed()">
+    <span class="val" id="speedVal">5</span>
+  </div>
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <label class="lbl">Font</label>
+    <select id="fontSelect" onchange="updateFont()">
+      <option value="'Georgia',serif">Georgia</option>
+      <option value="'Courier New',monospace">Courier New</option>
+      <option value="'DM Sans',sans-serif" selected>DM Sans</option>
+      <option value="'Bebas Neue',sans-serif">Bebas Neue</option>
+      <option value="'Share Tech Mono',monospace">Share Tech Mono</option>
+      <option value="Arial,sans-serif">Arial</option>
+      <option value="'Times New Roman',serif">Times New Roman</option>
+      <option value="'Trebuchet MS',sans-serif">Trebuchet MS</option>
+    </select>
+    <input type="number" id="fontSizeInput" value="42" min="12" max="140" onchange="updateFontSize()">
+    <label class="lbl">px</label>
+  </div>
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <label class="lbl">Margin</label>
+    <input type="range" id="marginSlider" min="0" max="45" value="10" oninput="updateMargin()">
+    <span class="val" id="marginVal">10%</span>
+  </div>
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <label class="lbl">Text</label>
+    <div style="display:flex;gap:5px">
+      <div class="swatch sel" style="background:#fff" onclick="setTextColor('#fff',this)"></div>
+      <div class="swatch" style="background:#f5a623" onclick="setTextColor('#f5a623',this)"></div>
+      <div class="swatch" style="background:#39d353" onclick="setTextColor('#39d353',this)"></div>
+      <div class="swatch" style="background:#74c0fc" onclick="setTextColor('#74c0fc',this)"></div>
+    </div>
+  </div>
+  <div class="ctrl-group">
+    <label class="lbl">BG</label>
+    <div style="display:flex;gap:5px">
+      <div class="swatch sel" style="background:#000;border:2px solid #444" onclick="setBgColor('#000000',this)"></div>
+      <div class="swatch" style="background:#0a1628" onclick="setBgColor('#0a1628',this)"></div>
+      <div class="swatch" style="background:#1a0a00" onclick="setBgColor('#1a0a00',this)"></div>
+      <div class="swatch" style="background:#f0ede6" onclick="setBgColor('#f0ede6',this)"></div>
+    </div>
+  </div>
+  <div class="sep"></div>
+
+  <button class="btn" id="btnEditor" onclick="toggleEditor()">&#9998; Script</button>
+  <button class="btn fs" onclick="goFullscreen()">&#x26F6; Fullscreen</button>
+</div>
+
+<!-- ═══ TOOLBAR 2: Flip + Position + Window Size ═════════════ -->
+<div class="toolbar toolbar-2" id="tb2">
+
+  <label class="lbl">Flip</label>
+  <button class="btn flip-btn" id="btnFlipH" onclick="toggleFlipH()" title="Horizontal flip (H)">&#x27FA; H-Flip</button>
+  <button class="btn flip-btn" id="btnFlipV" onclick="toggleFlipV()" title="Vertical flip (V)">&#x2195; V-Flip</button>
+
+  <div class="sep"></div>
+
+  <label class="lbl">Flow</label>
+  <button class="btn active" id="dir-up"    onclick="setScrollDir('up')"    title="Scroll upward (standard)">&#8593; Up</button>
+  <button class="btn"        id="dir-down"  onclick="setScrollDir('down')"  title="Scroll downward">&#8595; Down</button>
+  <button class="btn"        id="dir-left"  onclick="setScrollDir('left')"  title="Scroll left">&#8592; Left</button>
+  <button class="btn"        id="dir-right" onclick="setScrollDir('right')" title="Scroll right">&#8594; Right</button>
+
+  <div class="sep"></div>
+  <!-- nudge pad -->
+  <div class="nudge-pad">
+    <button onclick="" style="visibility:hidden"></button>
+    <button onclick="nudge(0,-1)">&#9650;</button>
+    <button onclick="" style="visibility:hidden"></button>
+    <button onclick="nudge(-1,0)">&#9664;</button>
+    <button class="center-btn" onclick="centerViewport()" title="Re-center">&#9679;</button>
+    <button onclick="nudge(1,0)">&#9654;</button>
+    <button onclick="" style="visibility:hidden"></button>
+    <button onclick="nudge(0,1)">&#9660;</button>
+    <button onclick="" style="visibility:hidden"></button>
+  </div>
+
+  <div class="ctrl-group" style="flex-direction:column;gap:3px;align-items:flex-start">
+    <div class="ctrl-group">
+      <label class="lbl" style="min-width:8px">X</label>
+      <input type="range" class="blue-thumb" id="posX" min="-100" max="100" value="0" oninput="updatePosSlider()">
+      <span class="val blue" id="posXVal">0px</span>
+    </div>
+    <div class="ctrl-group">
+      <label class="lbl" style="min-width:8px">Y</label>
+      <input type="range" class="blue-thumb" id="posY" min="-100" max="100" value="0" oninput="updatePosSlider()">
+      <span class="val blue" id="posYVal">0px</span>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <label class="lbl">Window Size</label>
+  <div class="ctrl-group" style="flex-direction:column;gap:3px;align-items:flex-start">
+    <div class="ctrl-group">
+      <label class="lbl" style="min-width:8px">W</label>
+      <input type="range" id="vpWidth" min="10" max="100" value="100" oninput="updateViewportSize()">
+      <span class="val" id="vpWidthVal">100%</span>
+    </div>
+    <div class="ctrl-group">
+      <label class="lbl" style="min-width:8px">H</label>
+      <input type="range" id="vpHeight" min="10" max="100" value="100" oninput="updateViewportSize()">
+      <span class="val" id="vpHeightVal">100%</span>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <button class="btn" onclick="resetLayout()" title="Reset all layout">&#8862; Reset Layout</button>
+  <button class="btn" onclick="stopScroll()" title="Reset scroll to top">&#10227; Reset Scroll</button>
+</div>
+
+<!-- ═══ SCRIPT EDITOR ════════════════════════════════════════ -->
+<div id="editor-panel" class="hidden">
+  <textarea id="scriptInput" placeholder="Paste or type your script here, then click Load..."></textarea>
+  <div class="editor-actions">
+    <button class="btn" onclick="loadScript()" style="color:var(--green);border-color:#2a5035">&#8595; Load</button>
+    <button class="btn" onclick="clearScript()" style="color:var(--red);border-color:#3a1a1a">&#10005; Clear</button>
+  </div>
+</div>
+
+<!-- ═══ OUTER STAGE ═══════════════════════════════════════════ -->
+<div id="outer-stage">
+  <div id="viewport">
+    <span id="size-badge"></span>
+    <div id="viewport-border"></div>
+    <div id="cue-line"></div>
+    <div id="fade-top"></div>
+    <div id="flip-wrapper">
+      <div id="scroll-track">
+        <div id="prompter-text"></div>
+      </div>
+    </div>
+    <div id="fade-bottom"></div>
+    <div id="fade-left"></div>
+    <div id="fade-right"></div>
+    <!-- Resize handle -->
+    <div id="resize-handle" title="Drag to resize">
+      <svg width="20" height="20" viewBox="0 0 20 20">
+        <line x1="4"  y1="18" x2="18" y2="4"  stroke="#f5a623" stroke-width="1.5" opacity=".8"/>
+        <line x1="10" y1="18" x2="18" y2="10" stroke="#f5a623" stroke-width="1.5" opacity=".8"/>
+        <line x1="16" y1="18" x2="18" y2="16" stroke="#f5a623" stroke-width="1.5" opacity=".8"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<div id="fs-hint">ESC = exit fullscreen &nbsp;|&nbsp; Space = play/pause &nbsp;|&nbsp; &#8593;&#8595; = speed &nbsp;|&nbsp; H / V = flip</div>
+
+<script>
+/* ═══ STATE ════════════════════════════════════ */
+let isPlaying = false;
+let flipH = false, flipV = false;
+let scrollY = 0;
+let rafId = null, speed = 5, lastTime = null;
+let vpW = 100, vpH = 100;
+let vpOX = 0, vpOY = 0;
+let _bgColor = '#000000';
+let scrollDir = 'up'; // 'up' | 'down' | 'left' | 'right'
+
+const outerStage   = document.getElementById('outer-stage');
+const viewport     = document.getElementById('viewport');
+const flipWrapper  = document.getElementById('flip-wrapper');
+const track        = document.getElementById('scroll-track');
+const prompterText = document.getElementById('prompter-text');
+const statusDot    = document.getElementById('status-dot');
+const btnPlay      = document.getElementById('btnPlay');
+const fsHint       = document.getElementById('fs-hint');
+const sizeBadge    = document.getElementById('size-badge');
+const fadeTop      = document.getElementById('fade-top');
+const fadeBottom   = document.getElementById('fade-bottom');
+const fadeLeft     = document.getElementById('fade-left');
+const fadeRight    = document.getElementById('fade-right');
+const cueLine      = document.getElementById('cue-line');
+
+/* ═══ DEFAULT SCRIPT ═══════════════════════════ */
+prompterText.textContent =
+`Welcome to PrompterPro
+
+Click ✎ Script above to paste your text, then hit ↓ Load.
+
+ROW 1 controls: speed, font, size, margins, colors.
+ROW 2 controls: flip (H/V), position (drag or sliders), window size.
+
+You can also drag the viewport window to reposition it,
+or drag the amber corner handle to resize it.
+
+Press ▶ Play — or hit Space — to begin scrolling.
+
+Good luck with your shoot!`;
+
+/* ═══ VIEWPORT LAYOUT ══════════════════════════ */
+function applyViewport() {
+  const sw = outerStage.clientWidth  || 800;
+  const sh = outerStage.clientHeight || 400;
+  const w  = Math.max(80,  Math.round(sw * vpW / 100));
+  const h  = Math.max(40,  Math.round(sh * vpH / 100));
+  const l  = Math.round((sw - w) / 2 + vpOX);
+  const t  = Math.round((sh - h) / 2 + vpOY);
+  viewport.style.width  = w + 'px';
+  viewport.style.height = h + 'px';
+  viewport.style.left   = l + 'px';
+  viewport.style.top    = t + 'px';
+  sizeBadge.textContent = w + 'x' + h;
+  syncBgFades();
+}
+
+function updateViewportSize() {
+  vpW = parseInt(document.getElementById('vpWidth').value);
+  vpH = parseInt(document.getElementById('vpHeight').value);
+  document.getElementById('vpWidthVal').textContent  = vpW + '%';
+  document.getElementById('vpHeightVal').textContent = vpH + '%';
+  applyViewport();
+}
+
+function syncSliders() {
+  const sw = outerStage.clientWidth  || 800;
+  const sh = outerStage.clientHeight || 400;
+  const xPct = Math.round((vpOX / (sw * 0.5)) * 100);
+  const yPct = Math.round((vpOY / (sh * 0.5)) * 100);
+  document.getElementById('posX').value = Math.max(-100, Math.min(100, xPct));
+  document.getElementById('posY').value = Math.max(-100, Math.min(100, yPct));
+  document.getElementById('posXVal').textContent = vpOX + 'px';
+  document.getElementById('posYVal').textContent = vpOY + 'px';
+}
+
+function updatePosSlider() {
+  const sw = outerStage.clientWidth  || 800;
+  const sh = outerStage.clientHeight || 400;
+  vpOX = Math.round((parseInt(document.getElementById('posX').value) / 100) * sw * 0.5);
+  vpOY = Math.round((parseInt(document.getElementById('posY').value) / 100) * sh * 0.5);
+  document.getElementById('posXVal').textContent = vpOX + 'px';
+  document.getElementById('posYVal').textContent = vpOY + 'px';
+  applyViewport();
+}
+
+const NUDGE_STEP = 20;
+function nudge(dx, dy) {
+  vpOX += dx * NUDGE_STEP;
+  vpOY += dy * NUDGE_STEP;
+  syncSliders();
+  applyViewport();
+}
+
+function centerViewport() {
+  vpOX = 0; vpOY = 0;
+  syncSliders();
+  applyViewport();
+}
+
+function resetLayout() {
+  vpW = 100; vpH = 100; vpOX = 0; vpOY = 0;
+  flipH = false; flipV = false;
+  document.getElementById('vpWidth').value  = 100;
+  document.getElementById('vpHeight').value = 100;
+  document.getElementById('vpWidthVal').textContent  = '100%';
+  document.getElementById('vpHeightVal').textContent = '100%';
+  document.getElementById('btnFlipH').classList.remove('active');
+  document.getElementById('btnFlipV').classList.remove('active');
+  syncSliders();
+  applyViewport();
+  applyFlipTransform();
+  applyScroll();
+}
+
+window.addEventListener('resize', applyViewport);
+
+/* ═══ FLIP ═════════════════════════════════════ */
+function applyFlipTransform() {
+  const sx = flipH ? -1 : 1;
+  const sy = flipV ? -1 : 1;
+  flipWrapper.style.transform = `scaleX(${sx}) scaleY(${sy})`;
+}
+
+function toggleFlipH() {
+  flipH = !flipH;
+  document.getElementById('btnFlipH').classList.toggle('active', flipH);
+  applyFlipTransform();
+}
+function toggleFlipV() {
+  flipV = !flipV;
+  document.getElementById('btnFlipV').classList.toggle('active', flipV);
+  applyFlipTransform();
+}
+
+/* ═══ SCROLL DIRECTION ═════════════════════════ */
+function setScrollDir(dir) {
+  scrollDir = dir;
+  stopScroll();
+
+  const isHoriz = dir === 'left' || dir === 'right';
+
+  // Track layout
+  if (isHoriz) {
+    track.classList.add('horiz');
+  } else {
+    track.classList.remove('horiz');
+    prompterText.style.whiteSpace = 'pre-wrap';
+    prompterText.style.padding    = '60px 0';
+    updateMargin();
+  }
+
+  // Cue line orientation
+  if (isHoriz) {
+    cueLine.classList.add('vert');
+  } else {
+    cueLine.classList.remove('vert');
+  }
+
+  // Fades: vertical vs horizontal
+  fadeTop.style.opacity    = isHoriz ? '0' : '1';
+  fadeBottom.style.opacity = isHoriz ? '0' : '1';
+  fadeLeft.style.opacity   = isHoriz ? '1' : '0';
+  fadeRight.style.opacity  = isHoriz ? '1' : '0';
+
+  // Highlight active button
+  ['up','down','left','right'].forEach(d => {
+    document.getElementById('dir-' + d).classList.toggle('active', d === dir);
+  });
+
+  syncBgFades();
+  applyScroll();
+}
+
+function getMaxScroll() {
+  if (scrollDir === 'left' || scrollDir === 'right') {
+    return Math.max(0, track.scrollWidth - viewport.clientWidth + 160);
+  }
+  return Math.max(0, track.scrollHeight - viewport.clientHeight + 120);
+}
+
+/* ═══ SCROLL ═══════════════════════════════════ */
+function applyScroll() {
+  switch (scrollDir) {
+    case 'up':    track.style.transform = `translateY(${-scrollY}px)`;  break;
+    case 'down':  track.style.transform = `translateY(${scrollY}px)`;   break;
+    case 'left':  track.style.transform = `translateX(${-scrollY}px)`;  break;
+    case 'right': track.style.transform = `translateX(${scrollY}px)`;   break;
+  }
+}
+
+function animate(ts) {
+  if (!lastTime) lastTime = ts;
+  const dt = ts - lastTime;
+  lastTime = ts;
+  scrollY += (speed * 18 * dt) / 1000;
+  const maxScroll = getMaxScroll();
+  if (scrollY >= maxScroll) { scrollY = maxScroll; stopScroll(); return; }
+  applyScroll();
+  rafId = requestAnimationFrame(animate);
+}
+
+function togglePlay() { isPlaying ? pauseScroll() : startScroll(); }
+
+function startScroll() {
+  isPlaying = true; lastTime = null;
+  btnPlay.innerHTML = '&#9646;&#9646; Pause';
+  btnPlay.classList.add('active');
+  statusDot.className = 'playing';
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(animate);
+}
+function pauseScroll() {
+  isPlaying = false;
+  btnPlay.innerHTML = '&#9654; Play';
+  btnPlay.classList.remove('active');
+  statusDot.className = 'paused';
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+}
+function stopScroll() {
+  pauseScroll();
+  statusDot.className = '';
+  scrollY = 0;
+  applyScroll();
+}
+
+/* ═══ TEXT CONTROLS ════════════════════════════ */
+function updateSpeed() {
+  speed = parseInt(document.getElementById('speedSlider').value);
+  document.getElementById('speedVal').textContent = speed;
+}
+function updateFont() {
+  prompterText.style.fontFamily = document.getElementById('fontSelect').value;
+}
+function updateFontSize() {
+  prompterText.style.fontSize = document.getElementById('fontSizeInput').value + 'px';
+}
+function updateMargin() {
+  const m = document.getElementById('marginSlider').value;
+  document.getElementById('marginVal').textContent = m + '%';
+  prompterText.style.paddingLeft  = m + '%';
+  prompterText.style.paddingRight = m + '%';
+}
+
+/* ═══ COLORS ═══════════════════════════════════ */
+function setTextColor(color, el) {
+  prompterText.style.color = color;
+  document.querySelectorAll('#tb1 .swatch').forEach(s => {
+    if (s.onclick && s.onclick.toString().includes('setTextColor')) s.classList.remove('sel');
+  });
+  el.classList.add('sel');
+}
+
+function syncBgFades() {
+  const c = _bgColor;
+  fadeTop.style.background    = `linear-gradient(to bottom, ${c}, transparent)`;
+  fadeBottom.style.background = `linear-gradient(to top,    ${c}, transparent)`;
+  fadeLeft.style.background   = `linear-gradient(to right,  ${c}, transparent)`;
+  fadeRight.style.background  = `linear-gradient(to left,   ${c}, transparent)`;
+  viewport.style.background   = c;
+}
+
+function setBgColor(color, el) {
+  _bgColor = color;
+  syncBgFades();
+  document.querySelectorAll('#tb1 .swatch').forEach(s => {
+    if (s.onclick && s.onclick.toString().includes('setBgColor')) s.classList.remove('sel');
+  });
+  el.classList.add('sel');
+}
+
+/* ═══ EDITOR ═══════════════════════════════════ */
+function toggleEditor() {
+  const p = document.getElementById('editor-panel');
+  p.classList.toggle('hidden');
+  document.getElementById('btnEditor').classList.toggle('active', !p.classList.contains('hidden'));
+}
+function loadScript() {
+  const txt = document.getElementById('scriptInput').value.trim();
+  if (txt) { prompterText.textContent = txt; scrollY = 0; applyScroll(); }
+}
+function clearScript() {
+  document.getElementById('scriptInput').value = '';
+  prompterText.textContent = '';
+  scrollY = 0; applyScroll();
+}
+
+/* ═══ FULLSCREEN ═══════════════════════════════ */
+function goFullscreen() {
+  const el = document.documentElement;
+  if (el.requestFullscreen) el.requestFullscreen();
+  else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  fsHint.style.opacity = '1';
+  setTimeout(() => fsHint.style.opacity = '0', 3500);
+}
+
+/* ═══ DRAG TO REPOSITION ═══════════════════════ */
+let dragging = false, dragStartMX, dragStartMY, dragStartOX, dragStartOY;
+
+viewport.addEventListener('mousedown', e => {
+  if (e.target.closest('#resize-handle')) return;
+  dragging = true;
+  dragStartMX = e.clientX; dragStartMY = e.clientY;
+  dragStartOX = vpOX;      dragStartOY = vpOY;
+  e.preventDefault();
+});
+document.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  vpOX = dragStartOX + (e.clientX - dragStartMX);
+  vpOY = dragStartOY + (e.clientY - dragStartMY);
+  syncSliders();
+  applyViewport();
+});
+document.addEventListener('mouseup', () => { dragging = false; });
+
+/* ═══ DRAG TO RESIZE ═══════════════════════════ */
+let resizing = false, resStartMX, resStartMY, resStartW, resStartH;
+
+document.getElementById('resize-handle').addEventListener('mousedown', e => {
+  resizing = true;
+  resStartMX = e.clientX; resStartMY = e.clientY;
+  resStartW  = viewport.clientWidth;
+  resStartH  = viewport.clientHeight;
+  e.preventDefault(); e.stopPropagation();
+});
+document.addEventListener('mousemove', e => {
+  if (!resizing) return;
+  const sw = outerStage.clientWidth  || 800;
+  const sh = outerStage.clientHeight || 400;
+  const newW = Math.max(120, resStartW + (e.clientX - resStartMX));
+  const newH = Math.max(80,  resStartH + (e.clientY - resStartMY));
+  vpW = Math.min(100, Math.round((newW / sw) * 100));
+  vpH = Math.min(100, Math.round((newH / sh) * 100));
+  document.getElementById('vpWidth').value  = vpW;
+  document.getElementById('vpHeight').value = vpH;
+  document.getElementById('vpWidthVal').textContent  = vpW + '%';
+  document.getElementById('vpHeightVal').textContent = vpH + '%';
+  applyViewport();
+});
+document.addEventListener('mouseup', () => { resizing = false; });
+
+/* ═══ MOUSE WHEEL ══════════════════════════════ */
+// Wheel scrolls in the axis matching current direction, allows going backward
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  // For left/right modes, use deltaX if available (trackpad), else deltaY
+  const isHoriz = scrollDir === 'left' || scrollDir === 'right';
+  const delta = isHoriz && Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  scrollY = Math.max(-100, Math.min(getMaxScroll(), scrollY + delta * 0.6));
+  applyScroll();
+}, { passive: false });
+
+/* ═══ KEYBOARD ═════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.target === document.getElementById('scriptInput')) return;
+  switch (e.code) {
+    case 'Space':     e.preventDefault(); togglePlay(); break;
+    case 'KeyR':      stopScroll(); break;
+    case 'KeyH':      toggleFlipH(); break;
+    case 'KeyV':      toggleFlipV(); break;
+    case 'KeyF':      goFullscreen(); break;
+    case 'ArrowUp':   e.preventDefault();
+      speed = Math.min(20, speed+1);
+      document.getElementById('speedSlider').value = speed;
+      document.getElementById('speedVal').textContent = speed; break;
+    case 'ArrowDown': e.preventDefault();
+      speed = Math.max(1, speed-1);
+      document.getElementById('speedSlider').value = speed;
+      document.getElementById('speedVal').textContent = speed; break;
+    case 'ArrowLeft':  if (e.shiftKey) { e.preventDefault(); nudge(-1,0); } break;
+    case 'ArrowRight': if (e.shiftKey) { e.preventDefault(); nudge(1,0); } break;
+  }
+});
+
+/* ═══ INIT ═════════════════════════════════════ */
+updateFontSize();
+updateMargin();
+updateFont();
+syncBgFades();
+requestAnimationFrame(() => requestAnimationFrame(applyViewport));
+</script>
+</body>
+</html>
