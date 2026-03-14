@@ -139,22 +139,7 @@
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
   /* ═══ EDITOR ════════════════════════════════════ */
-  #editor-panel {
-    background: var(--panel); border-bottom: 1px solid var(--border);
-    padding: 10px 14px; flex-shrink: 0; display: flex; gap: 10px;
-    transition: max-height .3s ease, padding .3s ease, opacity .3s ease;
-    max-height: 155px; overflow: hidden;
-  }
-  #editor-panel.hidden { max-height: 0; padding: 0 14px; opacity: 0; pointer-events: none; }
-  #scriptInput {
-    flex: 1; background: #0f0f0f; border: 1px solid var(--border);
-    border-radius: var(--radius); color: var(--text); font-size: 13px;
-    font-family: 'DM Sans', sans-serif; line-height: 1.6;
-    padding: 9px 11px; resize: none; outline: none; min-height: 115px;
-  }
-  #scriptInput:focus { border-color: var(--amber); }
-  #scriptInput::placeholder { color: var(--muted); }
-  .editor-actions { display: flex; flex-direction: column; gap: 5px; }
+  /* editor-panel defined below */
 
   /* ═══ OUTER STAGE ═══════════════════════════════ */
   #outer-stage {
@@ -285,6 +270,117 @@
     padding: 7px 13px; font-size: 11px; color: #666;
     z-index: 999; opacity: 0; transition: opacity .5s; pointer-events: none;
   }
+
+  /* ═══ TOAST ═══════════════════════════════════ */
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #1a1a1a; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 16px; font-size: 12px; color: var(--text);
+    z-index: 9999; opacity: 0; transition: opacity .3s; pointer-events: none;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; }
+  #toast.ok   { border-color: var(--green); color: var(--green); }
+  #toast.err  { border-color: var(--red);   color: var(--red); }
+
+  /* ═══ SAVE INDICATOR ══════════════════════════ */
+  #save-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0;
+    transition: background .3s;
+  }
+  #save-dot.saved { background: var(--green); }
+
+  /* ═══ EDITOR PANEL REDESIGN ══════════════════ */
+  #editor-panel {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 10px 14px; flex-shrink: 0;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: max-height .3s ease, padding .3s ease, opacity .3s ease;
+    max-height: 280px; overflow: hidden;
+  }
+  #editor-panel.hidden { max-height: 0; padding: 0 14px; opacity: 0; pointer-events: none; }
+
+  .editor-top { display: flex; gap: 10px; }
+  .editor-side { display: flex; flex-direction: column; gap: 5px; min-width: 140px; }
+
+  .script-lib-row {
+    display: flex; gap: 5px; align-items: center;
+  }
+  .script-lib-row select {
+    flex: 1; font-size: 11px; padding: 3px 6px;
+  }
+
+  #scriptNameInput {
+    background: #1a1a1a; border: 1px solid var(--border);
+    color: var(--text); border-radius: var(--radius);
+    padding: 4px 8px; font-family: 'DM Sans', sans-serif;
+    font-size: 11px; outline: none; width: 100%;
+  }
+  #scriptNameInput:focus { border-color: var(--amber); }
+  #scriptNameInput::placeholder { color: var(--muted); }
+
+  .btn.sm { padding: 4px 8px; font-size: 11px; }
+  .btn.green { color: var(--green); border-color: #2a5035; }
+  .btn.red   { color: var(--red);   border-color: #3a1a1a; }
+  .btn.blue  { color: var(--blue);  border-color: #1a2a3a; }
+
+  /* hidden file input */
+  #fileInputScript, #fileInputSettings { display: none; }
+
+  /* ═══ TOOLBAR 3: Camera / Feed ════════════════ */
+  .toolbar-3 { background: #0b0b0b; }
+
+  .feed-indicator {
+    display: flex; align-items: center; gap: 5px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    white-space: nowrap;
+  }
+  .feed-indicator.live   { color: var(--green); }
+  .feed-indicator.screen { color: var(--blue); }
+  .feed-indicator.live::before, .feed-indicator.screen::before {
+    content: ''; display: inline-block;
+    width: 7px; height: 7px; border-radius: 50%;
+    animation: pulse 1.5s infinite;
+    flex-shrink: 0;
+  }
+  .feed-indicator.live::before   { background: var(--green); box-shadow: 0 0 5px var(--green); }
+  .feed-indicator.screen::before { background: var(--blue);  box-shadow: 0 0 5px var(--blue); }
+
+  /* ═══ VIDEO FEED LAYER ═════════════════════════ */
+  /* sits inside viewport, behind text, above black bg */
+  #feed-video {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    z-index: 0;
+    pointer-events: none;
+    display: none;
+    transform-origin: center center;
+  }
+  #feed-video.active { display: block; }
+  #feed-video.mirrored { transform: scaleX(-1); }
+
+  /* fill-stage: video covers entire outer-stage behind the viewport */
+  #feed-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    display: none;
+    pointer-events: none;
+  }
+  #feed-bg.active { display: block; }
+  #feed-bg video {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  #feed-bg video.mirrored { transform: scaleX(-1); }
+
+  :fullscreen .toolbar-3 { display: none !important; }
 </style>
 </head>
 <body>
@@ -301,7 +397,7 @@
 
   <div class="ctrl-group">
     <label class="lbl">Speed</label>
-    <input type="range" id="speedSlider" min="1" max="20" value="5" oninput="updateSpeed()">
+    <input type="range" id="speedSlider" min="1" max="100" value="5" oninput="updateSpeed()">
     <span class="val" id="speedVal">5</span>
   </div>
   <div class="sep"></div>
@@ -352,6 +448,14 @@
 
   <button class="btn" id="btnEditor" onclick="toggleEditor()">&#9998; Script</button>
   <button class="btn fs" onclick="goFullscreen()">&#x26F6; Fullscreen</button>
+
+  <div class="sep"></div>
+  <div class="ctrl-group">
+    <div id="save-dot" title="Settings auto-saved"></div>
+    <button class="btn sm" onclick="exportSettings()" title="Download teleprompter.json">&#8595; Settings</button>
+    <button class="btn sm" onclick="document.getElementById('fileInputSettings').click()" title="Load teleprompter.json">&#8593; Settings</button>
+  </div>
+  <input type="file" id="fileInputSettings" accept=".json" onchange="importSettings(this)">
 </div>
 
 <!-- ═══ TOOLBAR 2: Flip + Position + Window Size ═════════════ -->
@@ -418,22 +522,93 @@
   <button class="btn" onclick="stopScroll()" title="Reset scroll to top">&#10227; Reset Scroll</button>
 </div>
 
+<!-- ═══ TOOLBAR 3: Camera / Screen Feed ══════════════════════ -->
+<div class="toolbar toolbar-3" id="tb3">
+
+  <span style="font-family:'Bebas Neue',sans-serif;font-size:14px;color:var(--muted);letter-spacing:2px;margin-right:2px">FEED</span>
+  <div class="sep"></div>
+
+  <button class="btn" id="btnCamera" onclick="startCamera()" title="Use webcam as background">&#128247; Camera</button>
+  <button class="btn" id="btnScreen" onclick="startScreen()" title="Share screen as background">&#128438; Screen</button>
+  <button class="btn red" id="btnStopFeed" onclick="stopFeed()" title="Stop feed" style="display:none">&#9632; Stop</button>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <label class="lbl">Opacity</label>
+    <input type="range" id="feedOpacity" min="5" max="100" value="40" oninput="updateFeedOpacity()" style="width:90px">
+    <span class="val" id="feedOpacityVal">40%</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="ctrl-group">
+    <label class="lbl">Mode</label>
+    <button class="btn sm active" id="btnFeedInline"  onclick="setFeedMode('inline')"  title="Feed inside prompter viewport">&#9974; In-Viewport</button>
+    <button class="btn sm"        id="btnFeedFill"    onclick="setFeedMode('fill')"    title="Feed fills entire stage behind viewport">&#9974; Fill Stage</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <button class="btn sm" id="btnFeedFlipH" onclick="toggleFeedFlipH()" title="Flip feed horizontally">&#x27FA; H-Flip</button>
+  <button class="btn sm" id="btnFeedFlipV" onclick="toggleFeedFlipV()" title="Flip feed vertically">&#x2195; V-Flip</button>
+
+  <div class="sep"></div>
+
+  <span class="feed-indicator" id="feedIndicator">NO FEED</span>
+
+</div>
+
 <!-- ═══ SCRIPT EDITOR ════════════════════════════════════════ -->
 <div id="editor-panel" class="hidden">
-  <textarea id="scriptInput" placeholder="Paste or type your script here, then click Load..."></textarea>
-  <div class="editor-actions">
-    <button class="btn" onclick="loadScript()" style="color:var(--green);border-color:#2a5035">&#8595; Load</button>
-    <button class="btn" onclick="clearScript()" style="color:var(--red);border-color:#3a1a1a">&#10005; Clear</button>
+  <div class="editor-top">
+    <textarea id="scriptInput" placeholder="Paste or type your script here, then click ↓ Load…" style="flex:1;background:#0f0f0f;border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;line-height:1.6;padding:9px 11px;resize:none;outline:none;min-height:115px;" onfocus="this.style.borderColor='var(--amber)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+
+    <div class="editor-side">
+      <!-- Script name -->
+      <input type="text" id="scriptNameInput" placeholder="Script name…">
+
+      <!-- File actions -->
+      <button class="btn sm green" onclick="loadScript()">&#8595; Load to prompter</button>
+      <button class="btn sm blue"  onclick="openScriptFile()">&#128194; Open .txt / .json</button>
+      <button class="btn sm blue"  onclick="saveScriptFile()">&#128190; Save as .txt</button>
+
+      <div style="height:1px;background:var(--border);margin:2px 0"></div>
+
+      <!-- Library -->
+      <div class="script-lib-row">
+        <select id="scriptLibSelect" onchange="previewLibScript(this.value)" title="Saved scripts">
+          <option value="">— saved scripts —</option>
+        </select>
+        <button class="btn sm" onclick="loadLibScript()" title="Load selected into editor">&#9654;</button>
+        <button class="btn sm red" onclick="deleteLibScript()" title="Delete selected">&#10005;</button>
+      </div>
+      <button class="btn sm" onclick="saveToLibrary()" style="color:var(--amber);border-color:var(--amber-dim)">&#10010; Save to library</button>
+      <button class="btn sm red" onclick="clearScript()">&#10005; Clear editor</button>
+    </div>
   </div>
 </div>
 
+<!-- hidden file input for scripts -->
+<input type="file" id="fileInputScript" accept=".txt,.json" onchange="handleScriptFile(this)">
+
 <!-- ═══ OUTER STAGE ═══════════════════════════════════════════ -->
 <div id="outer-stage">
+
+  <!-- Feed fill-stage layer (behind viewport) -->
+  <div id="feed-bg">
+    <video id="feed-video-bg" autoplay playsinline muted></video>
+  </div>
+
   <div id="viewport">
     <span id="size-badge"></span>
     <div id="viewport-border"></div>
     <div id="cue-line"></div>
     <div id="fade-top"></div>
+
+    <!-- Feed in-viewport layer (behind text, above bg color) -->
+    <video id="feed-video" autoplay playsinline muted class="active" style="display:none"></video>
+
     <div id="flip-wrapper">
       <div id="scroll-track">
         <div id="prompter-text"></div>
@@ -454,6 +629,7 @@
 </div>
 
 <div id="fs-hint">ESC = exit fullscreen &nbsp;|&nbsp; Space = play/pause &nbsp;|&nbsp; &#8593;&#8595; = speed &nbsp;|&nbsp; H / V = flip</div>
+<div id="toast"></div>
 
 <script>
 /* ═══ STATE ════════════════════════════════════ */
@@ -519,6 +695,7 @@ function updateViewportSize() {
   document.getElementById('vpWidthVal').textContent  = vpW + '%';
   document.getElementById('vpHeightVal').textContent = vpH + '%';
   applyViewport();
+  autoSave();
 }
 
 function syncSliders() {
@@ -540,6 +717,7 @@ function updatePosSlider() {
   document.getElementById('posXVal').textContent = vpOX + 'px';
   document.getElementById('posYVal').textContent = vpOY + 'px';
   applyViewport();
+  autoSave();
 }
 
 const NUDGE_STEP = 20;
@@ -584,11 +762,13 @@ function toggleFlipH() {
   flipH = !flipH;
   document.getElementById('btnFlipH').classList.toggle('active', flipH);
   applyFlipTransform();
+  autoSave();
 }
 function toggleFlipV() {
   flipV = !flipV;
   document.getElementById('btnFlipV').classList.toggle('active', flipV);
   applyFlipTransform();
+  autoSave();
 }
 
 /* ═══ SCROLL DIRECTION ═════════════════════════ */
@@ -628,6 +808,7 @@ function setScrollDir(dir) {
 
   syncBgFades();
   applyScroll();
+  autoSave();
 }
 
 function getMaxScroll() {
@@ -686,18 +867,22 @@ function stopScroll() {
 function updateSpeed() {
   speed = parseInt(document.getElementById('speedSlider').value);
   document.getElementById('speedVal').textContent = speed;
+  autoSave();
 }
 function updateFont() {
   prompterText.style.fontFamily = document.getElementById('fontSelect').value;
+  autoSave();
 }
 function updateFontSize() {
   prompterText.style.fontSize = document.getElementById('fontSizeInput').value + 'px';
+  autoSave();
 }
 function updateMargin() {
   const m = document.getElementById('marginSlider').value;
   document.getElementById('marginVal').textContent = m + '%';
   prompterText.style.paddingLeft  = m + '%';
   prompterText.style.paddingRight = m + '%';
+  autoSave();
 }
 
 /* ═══ COLORS ═══════════════════════════════════ */
@@ -707,6 +892,7 @@ function setTextColor(color, el) {
     if (s.onclick && s.onclick.toString().includes('setTextColor')) s.classList.remove('sel');
   });
   el.classList.add('sel');
+  autoSave();
 }
 
 function syncBgFades() {
@@ -725,6 +911,7 @@ function setBgColor(color, el) {
     if (s.onclick && s.onclick.toString().includes('setBgColor')) s.classList.remove('sel');
   });
   el.classList.add('sel');
+  autoSave();
 }
 
 /* ═══ EDITOR ═══════════════════════════════════ */
@@ -769,7 +956,7 @@ document.addEventListener('mousemove', e => {
   syncSliders();
   applyViewport();
 });
-document.addEventListener('mouseup', () => { dragging = false; });
+document.addEventListener('mouseup', () => { if (dragging) { dragging = false; autoSave(); } else { dragging = false; } });
 
 /* ═══ DRAG TO RESIZE ═══════════════════════════ */
 let resizing = false, resStartMX, resStartMY, resStartW, resStartH;
@@ -795,7 +982,7 @@ document.addEventListener('mousemove', e => {
   document.getElementById('vpHeightVal').textContent = vpH + '%';
   applyViewport();
 });
-document.addEventListener('mouseup', () => { resizing = false; });
+document.addEventListener('mouseup', () => { if (resizing) { resizing = false; autoSave(); } else { resizing = false; } });
 
 /* ═══ MOUSE WHEEL ══════════════════════════════ */
 // Wheel scrolls in the axis matching current direction, allows going backward
@@ -818,7 +1005,7 @@ document.addEventListener('keydown', e => {
     case 'KeyV':      toggleFlipV(); break;
     case 'KeyF':      goFullscreen(); break;
     case 'ArrowUp':   e.preventDefault();
-      speed = Math.min(20, speed+1);
+      speed = Math.min(100, speed+1);
       document.getElementById('speedSlider').value = speed;
       document.getElementById('speedVal').textContent = speed; break;
     case 'ArrowDown': e.preventDefault();
@@ -830,12 +1017,477 @@ document.addEventListener('keydown', e => {
   }
 });
 
-/* ═══ INIT ═════════════════════════════════════ */
-updateFontSize();
-updateMargin();
-updateFont();
-syncBgFades();
-requestAnimationFrame(() => requestAnimationFrame(applyViewport));
+// ── init runs at bottom of script after all functions are defined ──
+
+/* ═══ SETTINGS PERSISTENCE ═════════════════════ */
+const SETTINGS_KEY = 'prompter_settings';
+const saveDot = document.getElementById('save-dot');
+let saveTimer = null;
+
+function gatherSettings() {
+  return {
+    speed,
+    font:      document.getElementById('fontSelect').value,
+    fontSize:  parseInt(document.getElementById('fontSizeInput').value),
+    margin:    parseInt(document.getElementById('marginSlider').value),
+    textColor: prompterText.style.color || '#ffffff',
+    bgColor:   _bgColor,
+    flipH, flipV,
+    scrollDir,
+    vpW, vpH, vpOX, vpOY,
+    posX: parseInt(document.getElementById('posX').value),
+    posY: parseInt(document.getElementById('posY').value),
+  };
+}
+
+function applySettings(s) {
+  if (!s) return;
+
+  // Speed
+  if (s.speed !== undefined) {
+    speed = s.speed;
+    document.getElementById('speedSlider').value = speed;
+    document.getElementById('speedVal').textContent = speed;
+  }
+  // Font
+  if (s.font) {
+    document.getElementById('fontSelect').value = s.font;
+    updateFont();
+  }
+  // Font size
+  if (s.fontSize) {
+    document.getElementById('fontSizeInput').value = s.fontSize;
+    updateFontSize();
+  }
+  // Margin
+  if (s.margin !== undefined) {
+    document.getElementById('marginSlider').value = s.margin;
+    updateMargin();
+  }
+  // Text color — find matching swatch or apply directly
+  if (s.textColor) {
+    prompterText.style.color = s.textColor;
+    document.querySelectorAll('#tb1 .swatch').forEach(sw => {
+      if (sw.onclick && sw.onclick.toString().includes('setTextColor')) {
+        sw.classList.toggle('sel', sw.style.background === s.textColor ||
+          sw.getAttribute('onclick')?.includes(s.textColor));
+      }
+    });
+  }
+  // BG color
+  if (s.bgColor) {
+    _bgColor = s.bgColor;
+    syncBgFades();
+    document.querySelectorAll('#tb1 .swatch').forEach(sw => {
+      if (sw.onclick && sw.onclick.toString().includes('setBgColor')) {
+        sw.classList.toggle('sel', sw.getAttribute('onclick')?.includes(s.bgColor));
+      }
+    });
+  }
+  // Flip
+  if (s.flipH !== undefined) {
+    flipH = s.flipH;
+    document.getElementById('btnFlipH').classList.toggle('active', flipH);
+  }
+  if (s.flipV !== undefined) {
+    flipV = s.flipV;
+    document.getElementById('btnFlipV').classList.toggle('active', flipV);
+  }
+  applyFlipTransform();
+
+  // Scroll direction
+  if (s.scrollDir) {
+    scrollDir = s.scrollDir;
+    const isHoriz = scrollDir === 'left' || scrollDir === 'right';
+    if (isHoriz) { track.classList.add('horiz'); cueLine.classList.add('vert'); }
+    else { track.classList.remove('horiz'); cueLine.classList.remove('vert'); }
+    fadeTop.style.opacity    = isHoriz ? '0' : '1';
+    fadeBottom.style.opacity = isHoriz ? '0' : '1';
+    fadeLeft.style.opacity   = isHoriz ? '1' : '0';
+    fadeRight.style.opacity  = isHoriz ? '1' : '0';
+    ['up','down','left','right'].forEach(d =>
+      document.getElementById('dir-' + d).classList.toggle('active', d === scrollDir));
+    syncBgFades();
+    applyScroll();
+  }
+
+  // Viewport layout
+  if (s.vpW !== undefined) {
+    vpW = s.vpW; vpH = s.vpH;
+    document.getElementById('vpWidth').value  = vpW;
+    document.getElementById('vpHeight').value = vpH;
+    document.getElementById('vpWidthVal').textContent  = vpW + '%';
+    document.getElementById('vpHeightVal').textContent = vpH + '%';
+  }
+  if (s.vpOX !== undefined) {
+    vpOX = s.vpOX; vpOY = s.vpOY;
+    if (s.posX !== undefined) {
+      document.getElementById('posX').value = s.posX;
+      document.getElementById('posY').value = s.posY;
+    }
+    document.getElementById('posXVal').textContent = vpOX + 'px';
+    document.getElementById('posYVal').textContent = vpOY + 'px';
+  }
+}
+
+function autoSave() {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(gatherSettings()));
+    saveDot.classList.add('saved');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => saveDot.classList.remove('saved'), 1500);
+  } catch(e) {}
+}
+
+function loadSettingsFromStorage() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) applySettings(JSON.parse(raw));
+  } catch(e) {}
+}
+
+function exportSettings() {
+  const data = JSON.stringify(gatherSettings(), null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'teleprompter.json';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Settings saved to teleprompter.json', 'ok');
+}
+
+function importSettings(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const s = JSON.parse(e.target.result);
+      applySettings(s);
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(gatherSettings()));
+      showToast('Settings loaded!', 'ok');
+      requestAnimationFrame(() => requestAnimationFrame(applyViewport));
+    } catch(err) {
+      showToast('Invalid settings file', 'err');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ═══ SCRIPT FILE MANAGEMENT ═══════════════════ */
+const SCRIPTS_KEY = 'prompter_scripts';
+
+function openScriptFile() {
+  document.getElementById('fileInputScript').click();
+}
+
+function handleScriptFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    let text = e.target.result;
+    // If JSON, try to extract a "content" or "script" field, else stringify
+    if (file.name.endsWith('.json')) {
+      try {
+        const parsed = JSON.parse(text);
+        text = parsed.content || parsed.script || parsed.text || JSON.stringify(parsed, null, 2);
+      } catch(err) { /* keep raw text */ }
+    }
+    document.getElementById('scriptInput').value = text;
+    // Set name from filename (strip extension)
+    const name = file.name.replace(/\.[^.]+$/, '');
+    document.getElementById('scriptNameInput').value = name;
+    showToast('Script loaded: ' + file.name, 'ok');
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function saveScriptFile() {
+  const text = document.getElementById('scriptInput').value;
+  if (!text.trim()) { showToast('Nothing to save', 'err'); return; }
+  const name = document.getElementById('scriptNameInput').value.trim() || 'script';
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = name + '.txt';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Saved: ' + name + '.txt', 'ok');
+}
+
+function saveToLibrary() {
+  const text = document.getElementById('scriptInput').value.trim();
+  if (!text) { showToast('Nothing to save', 'err'); return; }
+  let name = document.getElementById('scriptNameInput').value.trim();
+  if (!name) name = 'Script ' + new Date().toLocaleDateString();
+  const lib = getScriptLib();
+  lib[name] = text;
+  saveScriptLib(lib);
+  refreshLibDropdown();
+  document.getElementById('scriptLibSelect').value = name;
+  showToast('Saved to library: ' + name, 'ok');
+}
+
+function loadLibScript() {
+  const sel = document.getElementById('scriptLibSelect').value;
+  if (!sel) return;
+  const lib = getScriptLib();
+  if (lib[sel]) {
+    document.getElementById('scriptInput').value = lib[sel];
+    document.getElementById('scriptNameInput').value = sel;
+    showToast('Loaded: ' + sel, 'ok');
+  }
+}
+
+function deleteLibScript() {
+  const sel = document.getElementById('scriptLibSelect').value;
+  if (!sel) return;
+  const lib = getScriptLib();
+  delete lib[sel];
+  saveScriptLib(lib);
+  refreshLibDropdown();
+  showToast('Deleted: ' + sel, 'ok');
+}
+
+function previewLibScript(name) {
+  if (!name) return;
+  const lib = getScriptLib();
+  if (lib[name]) {
+    document.getElementById('scriptInput').value = lib[name];
+    document.getElementById('scriptNameInput').value = name;
+  }
+}
+
+function getScriptLib() {
+  try { return JSON.parse(localStorage.getItem(SCRIPTS_KEY) || '{}'); } catch(e) { return {}; }
+}
+
+function saveScriptLib(lib) {
+  localStorage.setItem(SCRIPTS_KEY, JSON.stringify(lib));
+}
+
+function refreshLibDropdown() {
+  const sel = document.getElementById('scriptLibSelect');
+  const cur = sel.value;
+  const lib = getScriptLib();
+  sel.innerHTML = '<option value="">— saved scripts —</option>';
+  Object.keys(lib).forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name; opt.textContent = name;
+    sel.appendChild(opt);
+  });
+  if (cur && lib[cur]) sel.value = cur;
+}
+
+/* ═══ TOAST ════════════════════════════════════ */
+let toastTimer = null;
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (type || '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 2500);
+}
+
+/* ═══ CAMERA / SCREEN FEED ═════════════════════ */
+let feedStream   = null;
+let feedMode     = 'inline';   // 'inline' | 'fill'
+let feedFlipH = false;
+let feedFlipV = false;
+let feedOpacityVal = 40;
+
+const feedVideoInline = document.getElementById('feed-video');
+const feedVideoBg     = document.getElementById('feed-video-bg');
+const feedBgLayer     = document.getElementById('feed-bg');
+const feedIndicator   = document.getElementById('feedIndicator');
+const btnStopFeed     = document.getElementById('btnStopFeed');
+
+function _attachStream(stream, label, indicatorClass) {
+  feedStream = stream;
+  feedVideoInline.srcObject = stream;
+  feedVideoBg.srcObject     = stream;
+  feedVideoInline.play().catch(() => {});
+  feedVideoBg.play().catch(() => {});
+
+  applyFeedMode();
+  applyFeedOpacity();
+  applyFeedMirror();
+
+  feedIndicator.textContent = label;
+  feedIndicator.className   = 'feed-indicator ' + indicatorClass;
+  btnStopFeed.style.display = '';
+
+  // When stream ends naturally (e.g. user stops screen share from browser UI)
+  stream.getTracks().forEach(t => t.addEventListener('ended', stopFeed));
+
+  showToast(label + ' active', 'ok');
+  autoSave();
+}
+
+async function startCamera() {
+  try {
+    if (feedStream) stopFeed(false);
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    _attachStream(stream, 'CAMERA LIVE', 'live');
+    document.getElementById('btnCamera').classList.add('active');
+  } catch(e) {
+    showToast('Camera access denied', 'err');
+  }
+}
+
+async function startScreen() {
+  try {
+    if (feedStream) stopFeed(false);
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    _attachStream(stream, 'SCREEN SHARE', 'screen');
+    document.getElementById('btnScreen').classList.add('active');
+  } catch(e) {
+    if (e.name !== 'NotAllowedError') showToast('Screen share failed', 'err');
+  }
+}
+
+function stopFeed(doToast = true) {
+  if (feedStream) {
+    feedStream.getTracks().forEach(t => t.stop());
+    feedStream = null;
+  }
+  feedVideoInline.srcObject = null;
+  feedVideoBg.srcObject     = null;
+  feedVideoInline.style.display = 'none';
+  feedBgLayer.classList.remove('active');
+
+  feedIndicator.textContent = 'NO FEED';
+  feedIndicator.className   = 'feed-indicator';
+  btnStopFeed.style.display = 'none';
+  document.getElementById('btnCamera').classList.remove('active');
+  document.getElementById('btnScreen').classList.remove('active');
+
+  if (doToast) showToast('Feed stopped', '');
+  autoSave();
+}
+
+function setFeedMode(mode) {
+  feedMode = mode;
+  document.getElementById('btnFeedInline').classList.toggle('active', mode === 'inline');
+  document.getElementById('btnFeedFill').classList.toggle('active',   mode === 'fill');
+  applyFeedMode();
+  autoSave();
+}
+
+function applyFeedMode() {
+  if (!feedStream) return;
+  if (feedMode === 'inline') {
+    feedVideoInline.style.display = 'block';
+    feedBgLayer.classList.remove('active');
+  } else {
+    feedVideoInline.style.display = 'none';
+    feedBgLayer.classList.add('active');
+  }
+}
+
+function updateFeedOpacity() {
+  feedOpacityVal = parseInt(document.getElementById('feedOpacity').value);
+  document.getElementById('feedOpacityVal').textContent = feedOpacityVal + '%';
+  applyFeedOpacity();
+  autoSave();
+}
+
+function applyFeedOpacity() {
+  const v = feedOpacityVal / 100;
+  feedVideoInline.style.opacity = v;
+  feedVideoBg.style.opacity     = v;
+}
+
+function toggleFeedFlipH() {
+  feedFlipH = !feedFlipH;
+  document.getElementById('btnFeedFlipH').classList.toggle('active', feedFlipH);
+  applyFeedMirror();
+  autoSave();
+}
+function toggleFeedFlipV() {
+  feedFlipV = !feedFlipV;
+  document.getElementById('btnFeedFlipV').classList.toggle('active', feedFlipV);
+  applyFeedMirror();
+  autoSave();
+}
+
+function applyFeedMirror() {
+  const sx = feedFlipH ? -1 : 1;
+  const sy = feedFlipV ? -1 : 1;
+  const t  = `scaleX(${sx}) scaleY(${sy})`;
+  feedVideoInline.style.transform = t;
+  feedVideoBg.style.transform     = t;
+}
+
+/* extend gatherSettings / applySettings for feed prefs */
+const _origGather = gatherSettings;
+gatherSettings = function() {
+  const s = _origGather();
+  s.feedMode     = feedMode;
+  s.feedFlipH    = feedFlipH;
+  s.feedFlipV    = feedFlipV;
+  s.feedOpacity  = feedOpacityVal;
+  return s;
+};
+
+const _origApply = applySettings;
+applySettings = function(s) {
+  _origApply(s);
+  if (s.feedMode) {
+    feedMode = s.feedMode;
+    document.getElementById('btnFeedInline').classList.toggle('active', feedMode === 'inline');
+    document.getElementById('btnFeedFill').classList.toggle('active',   feedMode === 'fill');
+  }
+  if (s.feedFlipH !== undefined) {
+    feedFlipH = s.feedFlipH;
+    feedFlipV = s.feedFlipV || false;
+    document.getElementById('btnFeedFlipH').classList.toggle('active', feedFlipH);
+    document.getElementById('btnFeedFlipV').classList.toggle('active', feedFlipV);
+    applyFeedMirror();
+  }
+  // legacy: migrate old single-mirror saves
+  if (s.feedMirrored !== undefined && s.feedFlipH === undefined) {
+    feedFlipH = s.feedMirrored;
+    document.getElementById('btnFeedFlipH').classList.toggle('active', feedFlipH);
+    applyFeedMirror();
+  }
+  if (s.feedOpacity !== undefined) {
+    feedOpacityVal = s.feedOpacity;
+    document.getElementById('feedOpacity').value = feedOpacityVal;
+    document.getElementById('feedOpacityVal').textContent = feedOpacityVal + '%';
+    applyFeedOpacity();
+  }
+};
+
+/* ═══ INIT — runs after every function is defined ══════════════ */
+(function init() {
+  // 1. Apply saved settings first (sliders, font, colors, flips, scroll dir…)
+  //    This populates all the control values before any render calls.
+  loadSettingsFromStorage();
+
+  // 2. Sync derived visuals that read from those controls
+  updateFontSize();
+  updateMargin();
+  updateFont();
+  syncBgFades();
+  refreshLibDropdown();
+
+  // 3. Apply feed flip/mirror state from restored settings
+  applyFeedMirror();
+
+  // 4. Wait two frames so the browser has laid out the stage and
+  //    outerStage.clientWidth/Height are real numbers, THEN position viewport.
+  requestAnimationFrame(() => requestAnimationFrame(applyViewport));
+
+  // 5. Wire auto-save listeners (after settings are loaded so initial
+  //    restore doesn't fire a save over the loaded values)
+  document.querySelectorAll(
+    '#speedSlider,#fontSelect,#fontSizeInput,#marginSlider,#vpWidth,#vpHeight,#posX,#posY,#feedOpacity'
+  ).forEach(el => el.addEventListener('input', autoSave));
+  document.getElementById('fontSizeInput').addEventListener('change', autoSave);
+})();
 </script>
 </body>
 </html>
